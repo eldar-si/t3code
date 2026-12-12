@@ -7869,7 +7869,19 @@
   "09c559484f1464e3": ["Adiar (", ["count"], ")"],
   "bc5ec5a92e253965": "Personalizado…",
   "0dd9c50df357f591": ["Marcar como não lida (", ["count"], ")"],
+  "9880288bddc83b5a": ["Arquivar (", ["count"], ")"],
   "fc5b2a4b55f5fcc0": ["Excluir (", ["count"], ")"],
+  "09f903630758b13d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Arquivar ", ["count"], " thread?"],
+        "other": ["Arquivar ", ["count"], " threads?"]
+      }
+    ]
+  ],
+  "8d8b0e129dd2f920": "Falha ao arquivar as threads",
   "0deb66c028bd202e": [
     [
       "count",

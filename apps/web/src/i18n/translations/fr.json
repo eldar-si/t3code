@@ -7916,7 +7916,16 @@
   "09c559484f1464e3": ["Reporter (", ["count"], ")"],
   "bc5ec5a92e253965": "Personnalisé…",
   "0dd9c50df357f591": ["Marquer comme non lu (", ["count"], ")"],
+  "9880288bddc83b5a": ["Archiver (", ["count"], ")"],
   "fc5b2a4b55f5fcc0": ["Supprimer (", ["count"], ")"],
+  "09f903630758b13d": [
+    [
+      "count",
+      "plural",
+      { "one": ["Archiver ", ["count"], " fil ?"], "other": ["Archiver ", ["count"], " fils ?"] }
+    ]
+  ],
+  "8d8b0e129dd2f920": "Échec de l’archivage des fils",
   "0deb66c028bd202e": [
     [
       "count",

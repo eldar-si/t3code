@@ -7869,7 +7869,16 @@
   "09c559484f1464e3": ["Posponer (", ["count"], ")"],
   "bc5ec5a92e253965": "Personalizado…",
   "0dd9c50df357f591": ["Marcar como no leídos (", ["count"], ")"],
+  "9880288bddc83b5a": ["Archivar (", ["count"], ")"],
   "fc5b2a4b55f5fcc0": ["Eliminar (", ["count"], ")"],
+  "09f903630758b13d": [
+    [
+      "count",
+      "plural",
+      { "one": ["¿Archivar ", ["count"], " hilo?"], "other": ["¿Archivar ", ["count"], " hilos?"] }
+    ]
+  ],
+  "8d8b0e129dd2f920": "No se pudieron archivar los hilos",
   "0deb66c028bd202e": [
     [
       "count",

@@ -2833,6 +2833,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         (thread) =>
           canMarkLatestRunUnread(thread.latestRun) && threadRuntimeCanArchive(thread.runtime),
       );
+      // Archive rejects attached providers, so running threads stay behind.
+      const archivableThreads = selectedThreads.filter((thread) =>
+        threadRuntimeCanArchive(thread.runtime),
+      );
       // Presets sync across environments, so the first selected thread's stand for all.
       const menuOpenedAt = new Date();
       const snoozePresets = resolveSnoozePresets(
@@ -2907,6 +2911,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ],
             [
               {
+                id: "archive",
+                label: gt`Archive (${{ count: archivableThreads.length }})`,
+                disabled: archivableThreads.length === 0 || !canOperateThreads(archivableThreads),
+              },
+              {
                 id: "delete",
                 label: gt`Delete (${{ count }})`,
                 destructive: true,
@@ -2924,14 +2933,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ? pinnedSelectedThreads
           : clicked.value === "regenerate-title"
             ? regeneratableTitleThreads
-            : clicked.value === "settle"
-              ? settlingThreads.flatMap((thread) => {
-                  const current = threadByKeyRef.current.get(
-                    scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
-                  );
-                  return current && current.settledOverride !== "settled" ? [current] : [];
-                })
-              : selectedThreads;
+            : clicked.value === "archive"
+              ? archivableThreads
+              : clicked.value === "settle"
+                ? settlingThreads.flatMap((thread) => {
+                    const current = threadByKeyRef.current.get(
+                      scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+                    );
+                    return current && current.settledOverride !== "settled" ? [current] : [];
+                  })
+                : selectedThreads;
       if (clicked.value === "settle" && actionTargets.length === 0) return;
       if (
         clicked.value !== "mark-unread" &&
@@ -3002,6 +3013,44 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           markThreadUnread(scopeThreadRef(thread.environmentId, thread.id));
         }
         clearSelection();
+        return;
+      }
+      if (clicked.value === "archive") {
+        const archiveCount = archivableThreads.length;
+        if (confirmThreadArchive) {
+          const confirmed = await settlePromise(() =>
+            api.dialogs.confirm(
+              gt`${plural(
+                { count: archiveCount },
+                {
+                  one: part`Archive ${{ count: archiveCount }} thread?`,
+                  other: part`Archive ${{ count: archiveCount }} threads?`,
+                },
+              )}`,
+            ),
+          );
+          if (confirmed._tag === "Failure" || !confirmed.value) return;
+        }
+        clearSelection();
+        const results = await Promise.all(
+          archivableThreads.map((thread) =>
+            archiveThread(scopeThreadRef(thread.environmentId, thread.id)),
+          ),
+        );
+        const firstFailure = results.find(
+          (result) => result._tag === "Failure" && !isAtomCommandInterrupted(result),
+        );
+        if (firstFailure?._tag === "Failure") {
+          toastManager.add(
+            stackedThreadToast({
+              type: "error",
+              title: gt`Failed to archive threads`,
+              description:
+                thrownErrorMessage(squashAtomCommandFailure(firstFailure), m) ??
+                gt`An error occurred.`,
+            }),
+          );
+        }
         return;
       }
       if (clicked.value !== "delete") return;
