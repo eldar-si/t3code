@@ -205,6 +205,7 @@ import {
   sidebarFolderExpansionKeys,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
+  archiveSelectedThreadEntries,
   deleteSelectedThreadEntries,
   isSidebarNestedLinkClick,
   isTrailingDoubleClick,
@@ -3032,22 +3033,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           if (confirmed._tag === "Failure" || !confirmed.value) return;
         }
         clearSelection();
-        const results = await Promise.all(
-          archivableThreads.map((thread) =>
-            archiveThread(scopeThreadRef(thread.environmentId, thread.id)),
-          ),
-        );
-        const firstFailure = results.find(
-          (result) => result._tag === "Failure" && !isAtomCommandInterrupted(result),
-        );
-        if (firstFailure?._tag === "Failure") {
+        const { archiveFailure, followupFailure } = await archiveSelectedThreadEntries({
+          entries: archivableThreads,
+          archive: (thread, onArchived) =>
+            archiveThread(scopeThreadRef(thread.environmentId, thread.id), { onArchived }),
+        });
+        const failure = archiveFailure ?? followupFailure;
+        if (failure !== null) {
           toastManager.add(
             stackedThreadToast({
               type: "error",
-              title: gt`Failed to archive threads`,
+              title: archiveFailure
+                ? gt`Failed to archive threads`
+                : gt`Thread archived, but navigation failed`,
               description:
-                thrownErrorMessage(squashAtomCommandFailure(firstFailure), m) ??
-                gt`An error occurred.`,
+                thrownErrorMessage(squashAtomCommandFailure(failure), m) ?? gt`An error occurred.`,
             }),
           );
         }

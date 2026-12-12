@@ -850,6 +850,29 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
+/** Attempts every entry. A failure after `onArchived` ran left the thread archived. */
+export async function archiveSelectedThreadEntries<TEntry>(input: {
+  entries: readonly TEntry[];
+  archive: (entry: TEntry, onArchived: () => void) => Promise<AtomCommandResult<unknown, unknown>>;
+}) {
+  const outcomes = await Promise.all(
+    input.entries.map(async (entry) => {
+      let archived = false;
+      const result = await input.archive(entry, () => {
+        archived = true;
+      });
+      return { archived, result };
+    }),
+  );
+  const failures = outcomes.flatMap(({ archived, result }) =>
+    result._tag === "Failure" && !isAtomCommandInterrupted(result) ? [{ archived, result }] : [],
+  );
+  return {
+    archiveFailure: failures.find((failure) => !failure.archived)?.result ?? null,
+    followupFailure: failures.find((failure) => failure.archived)?.result ?? null,
+  };
+}
+
 export function buildBulkTitleRegenerationContextMenuItem(input: {
   supportedCount: number;
   actionableCount: number;

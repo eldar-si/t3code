@@ -4,6 +4,8 @@ import {
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
 } from "@t3tools/client-runtime/state/thread-inbox";
+import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
+import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
@@ -15,6 +17,7 @@ import {
 import {
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
+  archiveSelectedThreadEntries,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
   pinOrderKeyBetween,
@@ -83,6 +86,54 @@ describe("deleteSelectedThreadEntries", () => {
     expect(outcome).toEqual({
       deletedThreadKeys: new Set(["one", "two", "three"]),
       firstFailure: null,
+    });
+  });
+});
+
+describe("archiveSelectedThreadEntries", () => {
+  const success = AsyncResult.success(undefined);
+  const failed = (message: string) => AsyncResult.failure(Cause.fail(new Error(message)));
+  const run = (
+    results: Record<string, { result: AtomCommandResult<unknown, unknown>; archived?: boolean }>,
+  ) => {
+    const attempted: string[] = [];
+    return archiveSelectedThreadEntries({
+      entries: Object.keys(results),
+      archive: async (key, onArchived) => {
+        attempted.push(key);
+        const { result, archived = result._tag === "Success" } = results[key]!;
+        if (archived) onArchived();
+        return result;
+      },
+    }).then((outcome) => ({ attempted, ...outcome }));
+  };
+
+  it("archives the rest when one thread fails", async () => {
+    const rejected = failed("rejected");
+    expect(
+      await run({
+        one: { result: success },
+        two: { result: rejected },
+        three: { result: success },
+      }),
+    ).toEqual({
+      attempted: ["one", "two", "three"],
+      archiveFailure: rejected,
+      followupFailure: null,
+    });
+  });
+
+  it("keeps a failed navigation apart from a failed archive", async () => {
+    const navigation = failed("navigation");
+    expect(
+      await run({ one: { result: navigation, archived: true }, two: { result: success } }),
+    ).toMatchObject({ archiveFailure: null, followupFailure: navigation });
+  });
+
+  it("stays quiet about an interrupted archive", async () => {
+    expect(await run({ one: { result: AsyncResult.failure(Cause.interrupt()) } })).toMatchObject({
+      archiveFailure: null,
+      followupFailure: null,
     });
   });
 });
